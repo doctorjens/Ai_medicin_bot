@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<title>Bold på firkantet bane</title>
+<style>
+  body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1e1e2e;
+    font-family: sans-serif;
+  }
+  canvas {
+    background: #2a2a3c;
+    border: 4px solid #f5c542;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+  }
+  #info {
+    position: absolute;
+    top: 16px;
+    color: #eee;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<div id="info">Bold: <span id="hits">0</span> hits på kanten</div>
+<canvas id="track" width="500" height="500"></canvas>
+<script>
+const canvas = document.getElementById('track');
+const ctx = canvas.getContext('2d');
+const hitsEl = document.getElementById('hits');
+
+const ball = {
+  x: canvas.width / 2,
+  y: canvas.height / 2,
+  radius: 14,
+  speed: 4,
+  angle: Math.random() * Math.PI * 2,
+};
+
+let dx = Math.cos(ball.angle) * ball.speed;
+let dy = Math.sin(ball.angle) * ball.speed;
+let hits = 0;
+
+function randomBounceAngle(baseAngle) {
+  const spread = (Math.random() - 0.5) * (Math.PI / 3); // +-30 grader
+  return baseAngle + spread;
+}
+
+function bounceOffWall(normalAngle) {
+  // Reflektér hastigheden om kantens normal, og tilføj lidt tilfældighed
+  const speed = Math.hypot(dx, dy);
+  const incomingAngle = Math.atan2(dy, dx);
+  let reflected = 2 * normalAngle - incomingAngle + Math.PI;
+  reflected = randomBounceAngle(reflected);
+
+  dx = Math.cos(reflected) * speed;
+  dy = Math.sin(reflected) * speed;
+
+  hits++;
+  hitsEl.textContent = hits;
+}
+
+function update() {
+  ball.x += dx;
+  ball.y += dy;
+
+  const left = ball.radius;
+  const right = canvas.width - ball.radius;
+  const top = ball.radius;
+  const bottom = canvas.height - ball.radius;
+
+  if (ball.x <= left) {
+    ball.x = left;
+    bounceOffWall(0); // normal peger mod højre
+  } else if (ball.x >= right) {
+    ball.x = right;
+    bounceOffWall(Math.PI); // normal peger mod venstre
+  }
+
+  if (ball.y <= top) {
+    ball.y = top;
+    bounceOffWall(Math.PI / 2); // normal peger nedad
+  } else if (ball.y >= bottom) {
+    ball.y = bottom;
+    bounceOffWall(-Math.PI / 2); // normal peger opad
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = '#f5c542';
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
